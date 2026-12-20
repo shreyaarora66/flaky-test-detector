@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.14"]  # oldest and newest supported versions
+        python: ["3.11", "3.14"]  # oldest and newest supported versions
     services:
       postgres:
         image: postgres:18
@@ -39,7 +39,7 @@ jobs:
         shell: bash  # makes a failure before the pipe count
         run: |
           python -m unittest -v 2>&1 | tee tests.log
-          if grep -q "skipped" tests.log; then
+          if grep -q "skipped=" tests.log; then
             echo "::error::Some tests were skipped, but CI must run them all"
             exit 1
           fi

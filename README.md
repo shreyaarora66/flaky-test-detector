@@ -9,7 +9,7 @@ fails every time on a commit, that's a real bug and it isn't reported.
 
 ## Usage
 
-Needs Python 3.10+. Finding flaky tests from files needs no other packages.
+Needs Python 3.11+. Finding flaky tests from files needs no other packages.
 
     python -m flaky sample_data       # find flaky tests
 

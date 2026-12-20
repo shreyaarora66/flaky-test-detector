@@ -1,7 +1,6 @@
 """Shared setup for tests that need Postgres."""
 
 import unittest
-from pathlib import Path
 
 try:
     import psycopg
@@ -9,8 +8,6 @@ try:
     from flaky import store
 except ImportError:
     psycopg = None
-
-SCHEMA = Path(__file__).parent.parent / "schema.sql"
 
 
 @unittest.skipIf(psycopg is None, "psycopg isn't installed")
@@ -29,4 +26,4 @@ class DatabaseTestCase(unittest.TestCase):
         # Work in a separate schema that is rolled back, so real data is safe.
         self.conn.execute("CREATE SCHEMA flaky_tests")
         self.conn.execute("SET LOCAL search_path TO flaky_tests")
-        self.conn.execute(SCHEMA.read_text(encoding="utf-8"))
+        store.create_tables(self.conn)

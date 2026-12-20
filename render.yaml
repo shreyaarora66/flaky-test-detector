@@ -1,0 +1,16 @@
+# Hosting setup for https://render.com (free plan).
+services:
+  - type: web
+    name: flaky-test-detector
+    runtime: python
+    plan: free
+    region: singapore  # create the Neon database in Singapore too
+    autoDeployTrigger: checksPass  # only deploy commits that pass the tests
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m flaky --setup && exec python -m uvicorn flaky.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false  # Render asks for this, so it never goes in the repo
+      - key: FLAKY_API_KEY
+        generateValue: true

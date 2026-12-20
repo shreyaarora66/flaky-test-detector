@@ -52,6 +52,16 @@ Choose a secret key and start the server (PowerShell):
 Send the key as `Authorization: Bearer <key>`. Interactive docs are at
 <http://localhost:8000/docs>.
 
+## Hosting
+
+[render.yaml](render.yaml) runs the API on Render's free plan, with the
+database on Neon. In Render, create a Blueprint from this repo and paste the
+Neon connection string when asked for `DATABASE_URL`. Render generates
+`FLAKY_API_KEY`; copy it from the service's Environment page.
+
+Free servers sleep after 15 idle minutes and take about a minute to wake, so
+clients should retry.
+
 ## Tests
 
     python -m unittest

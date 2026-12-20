@@ -14,11 +14,17 @@ def main() -> None:
     )
     parser.add_argument("--save", action="store_true", help="save the folder's results to the database")
     parser.add_argument("--db", action="store_true", help="check the results saved in the database")
+    parser.add_argument("--setup", action="store_true", help="create the database tables if missing")
     args = parser.parse_args()
-    if args.db == bool(args.folder):
-        parser.error("give either a reports folder or --db")
-    if args.db and args.save:
+    if bool(args.folder) + args.db + args.setup != 1:
+        parser.error("give one of: a reports folder, --db or --setup")
+    if args.save and not args.folder:
         parser.error("--save needs a reports folder")
+
+    if args.setup:
+        use_database(parser, lambda store, conn: store.create_tables(conn))
+        print("Database tables are ready.")
+        return
 
     results = load_reports(args.folder) if args.folder else []
     if args.folder and not results:

@@ -14,6 +14,12 @@ except ImportError:
 
 
 class StoreTests(DatabaseTestCase):
+    def test_creating_tables_again_keeps_the_data(self):
+        data = [TestResult("a", "run1", "t", "passed")]
+        store.save_results(self.conn, data)
+        store.create_tables(self.conn)
+        self.assertEqual(store.load_results(self.conn), data)
+
     def test_results_survive_a_round_trip(self):
         data = [
             TestResult("a", "run1", "t1", "passed"),

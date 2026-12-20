@@ -2,18 +2,25 @@
 
 import os
 from collections import defaultdict
+from pathlib import Path
 
 import psycopg
 
 from flaky.detector import FlakyTest
 from flaky.parser import TestResult
 
+SCHEMA = Path(__file__).parent.parent / "schema.sql"
 DEFAULT_URL = "postgresql://postgres@localhost:5432/flaky"
 
 
 def connect() -> psycopg.Connection:
     """Connect to $DATABASE_URL, or to the local database if it isn't set."""
     return psycopg.connect(os.environ.get("DATABASE_URL", DEFAULT_URL), connect_timeout=5)
+
+
+def create_tables(conn: psycopg.Connection) -> None:
+    """Create any missing tables. Existing tables and data are left alone."""
+    conn.execute(SCHEMA.read_text(encoding="utf-8"))
 
 
 def save_results(conn: psycopg.Connection, results: list[TestResult]) -> None:

@@ -6,7 +6,7 @@ import unittest
 
 class DemoTests(unittest.TestCase):
     def test_sometimes_fails(self):
-        # Simulates a flaky test: fails on the first try, passes on a re-run.
+        # Simulates a flaky test: fails on the first try, passes on a re-run of the same code.
         self.assertNotEqual(os.environ.get("GITHUB_RUN_ATTEMPT"), "1", "demo: timed out")
 
     def test_real_bug(self):

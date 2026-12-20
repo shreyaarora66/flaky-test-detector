@@ -1,0 +1,7 @@
+<testsuite name="shop">
+  <testcase classname="test_auth" name="test_login"/>
+  <testcase classname="test_cart" name="test_checkout"><failure message="timed out after 5s"/></testcase>
+  <testcase classname="test_cart" name="test_discount"><failure message="expected 90, got 100"/></testcase>
+  <testcase classname="test_search" name="test_results"/>
+  <testcase classname="test_cart" name="test_refund"><skipped/></testcase>
+</testsuite>

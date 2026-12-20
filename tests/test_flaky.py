@@ -7,7 +7,7 @@ from flaky.parser import TestResult, load_reports
 
 
 def results(test, commit, *statuses):
-    return [TestResult(commit, test, s) for s in statuses]
+    return [TestResult(commit, f"run{i}", test, s) for i, s in enumerate(statuses)]
 
 
 class DetectorTests(unittest.TestCase):
@@ -48,10 +48,10 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(
             found,
             [
-                TestResult("abc123", "m::ok", "passed"),
-                TestResult("abc123", "m::bad", "failed"),
-                TestResult("abc123", "m::crash", "failed"),
-                TestResult("abc123", "skip", "skipped"),
+                TestResult("abc123", "run1", "m::ok", "passed"),
+                TestResult("abc123", "run1", "m::bad", "failed"),
+                TestResult("abc123", "run1", "m::crash", "failed"),
+                TestResult("abc123", "run1", "skip", "skipped"),
             ],
         )
 

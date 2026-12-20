@@ -8,11 +8,12 @@ from pathlib import Path
 @dataclass(frozen=True)
 class TestResult:
     commit: str
+    run: str
     test: str
     status: str  # "passed", "failed" or "skipped"
 
 
-def parse_report(path: Path, commit: str) -> list[TestResult]:
+def parse_report(path: Path, commit: str, run: str) -> list[TestResult]:
     """Read one XML report, which holds the results of one CI run."""
     results = []
     # iter() finds <testcase> at any depth, because some tools wrap
@@ -21,7 +22,7 @@ def parse_report(path: Path, commit: str) -> list[TestResult]:
         classname = case.get("classname", "")
         name = case.get("name", "")
         test = f"{classname}::{name}" if classname else name
-        results.append(TestResult(commit, test, _status(case)))
+        results.append(TestResult(commit, run, test, _status(case)))
     return results
 
 
@@ -38,5 +39,5 @@ def load_reports(folder: Path) -> list[TestResult]:
     """Load every report stored as <folder>/<commit>/<run>.xml."""
     results = []
     for path in sorted(folder.glob("*/*.xml")):
-        results.extend(parse_report(path, commit=path.parent.name))
+        results.extend(parse_report(path, commit=path.parent.name, run=path.stem))
     return results

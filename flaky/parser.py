@@ -3,6 +3,7 @@
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 
 @dataclass(frozen=True)
@@ -13,12 +14,12 @@ class TestResult:
     status: str  # "passed", "failed" or "skipped"
 
 
-def parse_report(path: Path, commit: str, run: str) -> list[TestResult]:
+def parse_report(source: Path | BinaryIO, commit: str, run: str) -> list[TestResult]:
     """Read one XML report, which holds the results of one CI run."""
     results = []
     # iter() finds <testcase> at any depth, because some tools wrap
     # everything in <testsuites> and others don't.
-    for case in ET.parse(path).getroot().iter("testcase"):
+    for case in ET.parse(source).getroot().iter("testcase"):
         classname = case.get("classname", "")
         name = case.get("name", "")
         test = f"{classname}::{name}" if classname else name

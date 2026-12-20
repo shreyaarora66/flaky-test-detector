@@ -10,7 +10,6 @@ fails every time on a commit, that's a real bug and it isn't reported.
 Needs Python 3.10+. Finding flaky tests from files needs no other packages.
 
     python -m flaky sample_data       # find flaky tests
-    python -m unittest                # run this project's own tests
 
 Reports are JUnit XML files stored as `<folder>/<commit>/<run>.xml`.
 
@@ -35,6 +34,26 @@ Then save results and check everything saved so far:
 
 Saving the same run again replaces it instead of counting it twice.
 
+## API
+
+Choose a secret key and start the server (PowerShell):
+
+    $env:FLAKY_API_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
+    python -m uvicorn flaky.api:app
+
+| Request | What it does |
+|---|---|
+| `PUT /api/reports/<commit>/<run>` | Save one report; the body is the XML file |
+| `GET /api/flaky` | List flaky tests, worst first |
+| `GET /health` | Check the server is up (no key needed) |
+
+Send the key as `Authorization: Bearer <key>`. Interactive docs are at
+<http://localhost:8000/docs>.
+
+## Tests
+
+    python -m unittest
+
 The database tests roll back their changes. They are skipped if Postgres
 isn't running.
 
@@ -43,7 +62,8 @@ isn't running.
 - [x] Parse JUnit XML and detect flaky tests
 - [x] Store results in Postgres
 - [x] Flakiness scores in SQL
-- [ ] API and GitHub Action
+- [x] API to receive reports
+- [ ] GitHub Action to send reports
 - [ ] Pull request comments
 - [ ] Dashboard
 - [ ] Rerun tests to find the root cause

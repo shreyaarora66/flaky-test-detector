@@ -1,1 +1,6 @@
 psycopg[binary]==3.3.10
+fastapi==0.168.3
+uvicorn==0.58.0
+
+# Only needed to run the tests
+httpx2==2.18.1

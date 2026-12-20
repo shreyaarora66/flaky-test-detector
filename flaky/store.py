@@ -67,7 +67,9 @@ def count_results(conn: psycopg.Connection) -> int:
     return conn.execute("SELECT count(*) FROM test_results").fetchone()[0]
 
 
-def find_flaky(conn: psycopg.Connection) -> list[FlakyTest]:
+def find_flaky(
+    conn: psycopg.Connection, exclude_commit: str | None = None
+) -> list[FlakyTest]:
     """Same answer as detector.find_flaky, but calculated by Postgres.
 
     Only the flaky tests are sent back, not every saved result.
@@ -83,6 +85,8 @@ def find_flaky(conn: psycopg.Connection) -> list[FlakyTest]:
                 count(*) FILTER (WHERE status = 'failed') AS failures
             FROM test_results
             JOIN runs ON runs.id = test_results.run_id
+            -- Unlike <>, this keeps every row when exclude_commit is NULL.
+            WHERE runs.commit IS DISTINCT FROM %s::text
             GROUP BY test_results.test, runs.commit
         ),
         -- Step 2: a commit is flaky for a test if it has both.
@@ -105,6 +109,7 @@ def find_flaky(conn: psycopg.Connection) -> list[FlakyTest]:
         SELECT test, flaky_commits, checked_commits, failures, runs
         FROM per_test
         ORDER BY flaky_commits DESC, failures::float8 / runs DESC, test COLLATE "C"
-        """
+        """,
+        (exclude_commit,),
     )
     return [FlakyTest(*row) for row in rows]

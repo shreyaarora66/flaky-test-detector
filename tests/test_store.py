@@ -69,6 +69,10 @@ class StoreTests(DatabaseTestCase):
         self.assertGreater(len(expected), 5)
         self.assertEqual(store.find_flaky(self.conn), expected)
         self.assertEqual(store.count_results(self.conn), len(data))
+        self.assertEqual(
+            store.find_flaky(self.conn, exclude_commit="c3"),
+            find_flaky([r for r in data if r.commit != "c3"]),
+        )
 
     def test_empty_database_has_no_flaky_tests(self):
         self.assertEqual(store.find_flaky(self.conn), [])

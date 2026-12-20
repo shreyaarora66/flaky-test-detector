@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from flaky import store
+from flaky.comment import build_comment, failed_tests
 from flaky.parser import parse_report
 
 MAX_REPORT_BYTES = 10 * 1024 * 1024
@@ -81,7 +82,10 @@ def health():
 def upload_report(
     commit: Name, run: Name, body: Annotated[bytes, Depends(read_report)], conn: Conn
 ):
-    """Save one JUnit XML report. Sending it again replaces the first copy."""
+    """Save one JUnit XML report. Sending it again replaces the first copy.
+
+    The answer's "comment" explains any failed tests, ready for a pull request.
+    """
     try:
         results = parse_report(io.BytesIO(body), commit, run)
     except (SyntaxError, LookupError, ValueError):  # bad XML or bad encoding
@@ -90,7 +94,9 @@ def upload_report(
         raise HTTPException(400, "No <testcase> found in the report")
     # save_results commits before returning, so "saved" is always true.
     store.save_results(conn, results)
-    return {"saved": len(results)}
+    failed = failed_tests(results)
+    history = store.find_flaky(conn, exclude_commit=commit) if failed else []
+    return {"saved": len(results), "comment": build_comment(failed, history)}
 
 
 @api.get("/flaky")

@@ -63,6 +63,16 @@ Add this after the tests in any workflow that writes a JUnit XML report:
         key: ${{ secrets.FLAKY_API_KEY }}
         report: report.xml
 
+To get pull request comments, also give the job this permission:
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+The comment separates failures that were already flaky on other commits from
+new ones to check first. It's a hint based on history, not proof. Pull requests
+from forks get no comment, because GitHub doesn't share secrets with them.
+
 With pytest, `pytest --junitxml=report.xml` writes the report.
 
 - It never fails your build. Problems appear as warnings.
@@ -95,6 +105,6 @@ isn't running.
 - [x] Flakiness scores in SQL
 - [x] API to receive reports
 - [x] GitHub Action to send reports
-- [ ] Pull request comments
+- [x] Pull request comments
 - [ ] Dashboard
 - [ ] Rerun tests to find the root cause

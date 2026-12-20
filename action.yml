@@ -1,5 +1,7 @@
 name: Send test report to Flaky Test Detector
-description: Uploads a JUnit XML report so flaky tests can be found. Never fails your build.
+description: >-
+  Uploads a JUnit XML report so flaky tests can be found, and explains failed
+  tests in a pull request comment. Never fails your build.
 
 inputs:
   url:
@@ -11,6 +13,11 @@ inputs:
   report:
     description: Path to the JUnit XML file
     required: true
+  token:
+    description: >-
+      Used to comment on pull requests. Needs "pull-requests: write"
+      permission. Set to an empty string to turn comments off.
+    default: ${{ github.token }}
 
 runs:
   using: composite
@@ -21,4 +28,6 @@ runs:
         FLAKY_URL: ${{ inputs.url }}
         FLAKY_KEY: ${{ inputs.key }}
         FLAKY_REPORT: ${{ inputs.report }}
+        GH_TOKEN: ${{ inputs.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
       run: bash "$GITHUB_ACTION_PATH/send_report.sh"

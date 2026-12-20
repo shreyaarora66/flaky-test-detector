@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Upload one report. Problems are shown as warnings and the exit code is always
+# Upload one report, then comment on the pull request if there is one. Problems are shown as warnings and the exit code is always
 # 0, because a broken detector must not break anyone's build.
 
 warn() {
@@ -33,4 +33,31 @@ answer=$(
 
 code=${answer##*$'\n'}
 [ "$code" = 200 ] || warn "The server answered $code, so the report was not saved."
-echo "Report sent: ${answer%$'\n'*}"
+answer=${answer%$'\n'*}
+echo "Report sent: $(jq -r .saved <<<"$answer") results saved."
+
+# --- Pull request comment ---
+[ -n "$PR_NUMBER" ] && [ -n "$GH_TOKEN" ] || exit 0
+
+# A hidden marker finds our earlier comment, so it's updated, not repeated.
+marker="<!-- flaky-test-detector:$GITHUB_JOB -->"
+comments="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
+old=$(
+  MARKER=$marker gh api --paginate "$comments" --jq \
+    '.[] | select(.user.type == "Bot" and (.body | startswith(env.MARKER))) | .id'
+) || warn "Could not read the pull request comments."
+old=${old%%$'\n'*}
+
+text=$(jq -r '.comment // empty' <<<"$answer")
+if [ -z "$text" ]; then
+  [ -n "$old" ] || exit 0  # nothing failed, now or before
+  text="### Flaky test report"$'\n\n'"No failed tests in the latest run."
+fi
+
+body="$marker"$'\n'"$text"
+if [ -n "$old" ]; then
+  gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$old" -f body="$body"
+else
+  gh api --silent "$comments" -f body="$body"
+fi || warn 'Could not comment. The job needs the "pull-requests: write" permission.'
+echo "Pull request comment is up to date."

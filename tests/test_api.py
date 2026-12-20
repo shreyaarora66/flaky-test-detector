@@ -98,7 +98,7 @@ class ApiTests(DatabaseTestCase):
     def test_upload_then_list(self):
         for run, body in (("run1", PASS), ("run2", FAIL), ("run2", FAIL)):
             response = self.client.put(f"/api/reports/abc/{run}", content=body)
-            self.assertEqual((response.status_code, response.json()), (200, {"saved": 1}))
+            self.assertEqual((response.status_code, response.json()["saved"]), (200, 1))
         self.assertEqual(
             self.client.get("/api/flaky").json(),
             [
@@ -112,6 +112,17 @@ class ApiTests(DatabaseTestCase):
                 }
             ],
         )
+
+    def test_comment_uses_history_from_other_commits_only(self):
+        def put(commit, run, body):
+            return self.client.put(f"/api/reports/{commit}/{run}", content=body).json()["comment"]
+
+        self.assertIsNone(put("mine", "run1", PASS))
+        # It has now passed and failed here, but this commit may be the cause.
+        self.assertIn("no history", put("mine", "run2", FAIL))
+        put("other", "run1", PASS)
+        put("other", "run2", FAIL)
+        self.assertIn("flaky on 1 of 1 other commits", put("mine", "run2", FAIL))
 
 
 if __name__ == "__main__":

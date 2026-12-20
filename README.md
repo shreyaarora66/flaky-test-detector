@@ -1,5 +1,7 @@
 # Flaky Test Detector
 
+[![Tests](https://github.com/shreyaarora66/flaky-test-detector/actions/workflows/tests.yml/badge.svg)](https://github.com/shreyaarora66/flaky-test-detector/actions/workflows/tests.yml)
+
 Finds tests that pass and fail at random on the same code.
 
 A test is flaky if it both passed and failed on the **same commit**. If it

@@ -52,6 +52,25 @@ Choose a secret key and start the server (PowerShell):
 Send the key as `Authorization: Bearer <key>`. Interactive docs are at
 <http://localhost:8000/docs>.
 
+## GitHub Action
+
+Add this after the tests in any workflow that writes a JUnit XML report:
+
+    - uses: shreyaarora66/flaky-test-detector@main
+      if: ${{ !cancelled() }}   # failed runs matter most
+      with:
+        url: ${{ vars.FLAKY_URL }}
+        key: ${{ secrets.FLAKY_API_KEY }}
+        report: report.xml
+
+With pytest, `pytest --junitxml=report.xml` writes the report.
+
+- It never fails your build. Problems appear as warnings.
+- A test needs at least two runs on the same commit to be checked, so run the
+  workflow nightly as well, or re-run failed jobs.
+- If you test on several systems or Python versions, send reports from only
+  one of them. Otherwise a test that fails on just one would look flaky.
+
 ## Hosting
 
 [render.yaml](render.yaml) runs the API on Render's free plan, with the
@@ -75,7 +94,7 @@ isn't running.
 - [x] Store results in Postgres
 - [x] Flakiness scores in SQL
 - [x] API to receive reports
-- [ ] GitHub Action to send reports
+- [x] GitHub Action to send reports
 - [ ] Pull request comments
 - [ ] Dashboard
 - [ ] Rerun tests to find the root cause

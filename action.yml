@@ -1,0 +1,24 @@
+name: Send test report to Flaky Test Detector
+description: Uploads a JUnit XML report so flaky tests can be found. Never fails your build.
+
+inputs:
+  url:
+    description: Address of your Flaky Test Detector, e.g. https://example.onrender.com
+    required: true
+  key:
+    description: The server's FLAKY_API_KEY. Pass it from a secret.
+    required: true
+  report:
+    description: Path to the JUnit XML file
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      # Inputs go through env, not into the script text, so they can't run as code.
+      env:
+        FLAKY_URL: ${{ inputs.url }}
+        FLAKY_KEY: ${{ inputs.key }}
+        FLAKY_REPORT: ${{ inputs.report }}
+      run: bash "$GITHUB_ACTION_PATH/send_report.sh"

@@ -1,2 +1,6 @@
 __pycache__/
 .venv/
+report.xml
+tests.log
+saved.log
+.pytest_cache/

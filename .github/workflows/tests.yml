@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 3 * * *"  # nightly: repeated runs of the same code reveal flaky tests
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,8 +41,36 @@ jobs:
       - name: Run tests
         shell: bash  # makes a failure before the pipe count
         run: |
-          python -m unittest -v 2>&1 | tee tests.log
-          if grep -q "skipped=" tests.log; then
+          python -m pytest --junitxml=report.xml | tee tests.log
+          if grep -qE "[0-9]+ skipped" tests.log; then
             echo "::error::Some tests were skipped, but CI must run them all"
             exit 1
           fi
+
+      # Try the action for real, against a server running on this machine.
+      - name: Start a local server
+        run: |
+          python -m flaky --setup
+          python -m uvicorn flaky.api:app --port 8000 &
+          curl --silent --fail --retry 20 --retry-connrefused --retry-delay 1 localhost:8000/health
+        env:
+          FLAKY_API_KEY: local-test-key
+      - uses: ./
+        with:
+          url: http://localhost:8000
+          key: local-test-key
+          report: report.xml
+      - name: Check the report was saved
+        run: |
+          python -m flaky --db | tee saved.log
+          if grep -q "Read 0 results" saved.log; then exit 1; fi
+
+      # Only one Python version reports. A test that fails on just one version
+      # is a real bug, but mixing the versions would make it look flaky.
+      - name: Send the report to the hosted detector
+        if: ${{ !cancelled() && matrix.python == '3.14' }}
+        uses: ./
+        with:
+          url: ${{ vars.FLAKY_URL }}
+          key: ${{ secrets.FLAKY_API_KEY }}
+          report: report.xml

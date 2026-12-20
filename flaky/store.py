@@ -2,6 +2,7 @@
 
 import os
 from collections import defaultdict
+from dataclasses import asdict
 from pathlib import Path
 
 import psycopg
@@ -113,3 +114,48 @@ def find_flaky(
         (exclude_commit,),
     )
     return [FlakyTest(*row) for row in rows]
+
+
+def get_summary(
+    conn: psycopg.Connection, max_tests: int = 50, max_recent: int = 30
+) -> dict:
+    """Everything the dashboard shows: totals and the worst flaky tests."""
+    runs, commits, tests = conn.execute(
+        """
+        SELECT
+            (SELECT count(*) FROM runs),
+            (SELECT count(DISTINCT commit) FROM runs),
+            (SELECT count(DISTINCT test) FROM test_results)
+        """
+    ).fetchone()
+    flaky = find_flaky(conn)
+    shown = flaky[:max_tests]
+
+    # One query for all the tests, rather than one query per test.
+    rows = conn.execute(
+        """
+        SELECT test, commit, status
+        FROM (
+            SELECT
+                test_results.id, test, commit, status,
+                row_number() OVER (PARTITION BY test ORDER BY test_results.id DESC) AS age
+            FROM test_results
+            JOIN runs ON runs.id = test_results.run_id
+            WHERE test = ANY(%s) AND status <> 'skipped'
+        ) AS numbered
+        WHERE age <= %s
+        ORDER BY id
+        """,
+        ([f.test for f in shown], max_recent),
+    )
+    recent = defaultdict(list)
+    for test, commit, status in rows:
+        recent[test].append({"commit": commit, "status": status})
+
+    return {
+        "runs": runs,
+        "commits": commits,
+        "tests": tests,
+        "flaky_tests": len(flaky),
+        "flaky": [asdict(f) | {"recent": recent[f.test]} for f in shown],
+    }

@@ -81,6 +81,11 @@ With pytest, `pytest --junitxml=report.xml` writes the report.
 - If you test on several systems or Python versions, send reports from only
   one of them. Otherwise a test that fails on just one would look flaky.
 
+## Dashboard
+
+Set `FLAKY_PUBLIC` to `true` to show a read-only dashboard at `/`. Anyone with
+the address can see test names and failure rates, so it's off by default.
+
 ## Hosting
 
 [render.yaml](render.yaml) runs the API on Render's free plan, with the
@@ -106,5 +111,5 @@ isn't running.
 - [x] API to receive reports
 - [x] GitHub Action to send reports
 - [x] Pull request comments
-- [ ] Dashboard
+- [x] Dashboard
 - [ ] Rerun tests to find the root cause

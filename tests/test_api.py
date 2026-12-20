@@ -1,5 +1,6 @@
 import os
 import unittest
+from contextlib import nullcontext
 from unittest import mock
 
 from tests.database import DatabaseTestCase
@@ -73,6 +74,19 @@ class ApiWithoutDatabaseTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.put(PASS, f"/api/reports/{name}/run1"), 422)
 
+    def test_dashboard_is_private_unless_turned_on(self):
+        with mock.patch.dict(os.environ, FLAKY_PUBLIC=""):
+            for path in ("/", "/summary"):
+                self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_dashboard_page_and_its_files_load(self):
+        with mock.patch.dict(os.environ, FLAKY_PUBLIC="true"):
+            page = self.client.get("/")
+        self.assertIn("default-src 'self'", page.headers["Content-Security-Policy"])
+        for path in ("/static/app.js", "/static/style.css"):
+            self.assertIn(path, page.text)
+            self.assertEqual(self.client.get(path).status_code, 200)
+
     def test_database_down_gives_503_without_details(self):
         def broken():
             raise psycopg.OperationalError("secret-host refused")
@@ -112,6 +126,21 @@ class ApiTests(DatabaseTestCase):
                 }
             ],
         )
+
+    def test_summary_is_cached(self):
+        for run, body in (("run1", PASS), ("run2", FAIL)):
+            self.client.put(f"/api/reports/abc/{run}", content=body)
+        connect = mock.Mock(side_effect=lambda: nullcontext(self.conn))
+        with (
+            mock.patch.dict(os.environ, FLAKY_PUBLIC="true"),
+            mock.patch.object(api, "summary_cache", api.SummaryCache()),
+            mock.patch.object(api.store, "connect", connect),
+        ):
+            first, second = (self.client.get("/summary").json() for _ in range(2))
+        self.assertEqual(connect.call_count, 1)
+        self.assertEqual(first, second)
+        self.assertEqual((first["runs"], first["commits"], first["tests"]), (2, 1, 1))
+        self.assertEqual([r["status"] for r in first["flaky"][0]["recent"]], ["passed", "failed"])
 
     def test_comment_uses_history_from_other_commits_only(self):
         def put(commit, run, body):

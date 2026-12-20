@@ -14,3 +14,5 @@ services:
         sync: false  # Render asks for this, so it never goes in the repo
       - key: FLAKY_API_KEY
         generateValue: true
+      - key: FLAKY_PUBLIC
+        value: "true"  # anyone can see the dashboard, including test names

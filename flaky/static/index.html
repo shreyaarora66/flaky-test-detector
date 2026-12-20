@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flaky Test Detector</title>
+  <meta name="description" content="Tests that pass and fail on the same code, found from real CI runs.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Flaky Test Detector</h1>
+      <p>Tests that both passed and failed on the same commit. The code didn't change, so the test is unreliable.</p>
+      <a href="https://github.com/shreyaarora66/flaky-test-detector">How it works on GitHub</a>
+    </header>
+
+    <dl id="totals" class="tiles" hidden></dl>
+
+    <section>
+      <h2>Flaky tests, worst first</h2>
+      <p id="message" role="status">Loading...</p>
+      <div id="results" class="scroll" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Test</th>
+              <th scope="col">Recent runs</th>
+              <th scope="col" class="number">Flaky commits</th>
+              <th scope="col" class="number">Failed runs</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="legend" class="note" hidden>
+        <span class="run passed"></span> passed
+        <span class="run failed"></span> failed, newest on the right.
+        Flaky commits are out of those where the test ran at least twice.
+        Failed runs count only the flaky commits.
+      </p>
+    </section>
+  </main>
+  <div id="tooltip" hidden></div>
+</body>
+</html>

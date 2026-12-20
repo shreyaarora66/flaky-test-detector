@@ -74,8 +74,22 @@ class StoreTests(DatabaseTestCase):
             find_flaky([r for r in data if r.commit != "c3"]),
         )
 
+    def test_summary_limits_tests_and_recent_runs(self):
+        data = [
+            TestResult("a", f"run{i}", test, status)
+            for i, status in enumerate(["failed", "passed", "skipped", "passed", "failed"])
+            for test in ("t1", "t2")
+        ]
+        store.save_results(self.conn, data)
+        summary = store.get_summary(self.conn, max_tests=1, max_recent=3)
+        self.assertEqual(summary["flaky_tests"], 2)
+        [shown] = summary["flaky"]
+        self.assertEqual(shown["test"], "t1")
+        self.assertEqual([r["status"] for r in shown["recent"]], ["passed", "passed", "failed"])
+
     def test_empty_database_has_no_flaky_tests(self):
         self.assertEqual(store.find_flaky(self.conn), [])
+        self.assertEqual(store.get_summary(self.conn)["runs"], 0)
 
 
 if __name__ == "__main__":

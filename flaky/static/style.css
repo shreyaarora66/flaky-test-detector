@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --text: #191919;
+  --text-soft: #666666;
+  --line: #e7e7e7;
+  --passed: #c2c2c2;
+  --failed: #dc3c3d;
+  --link: #2370cd;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b;
+    --surface: #191919;
+    --text: #efefef;
+    --text-soft: #9c9c9c;
+    --line: #303030;
+    --passed: #6a6a6a;
+    --link: #6aabf1;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 960px; margin: 0 auto; padding: 48px 16px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+h2 { margin: 40px 0 12px; font-size: 18px; }
+header p { max-width: 60ch; margin: 8px 0; color: var(--text-soft); }
+a { color: var(--link); }
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 32px 0 0; }
+.tiles div { display: flex; flex-direction: column-reverse; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.tiles dt { color: var(--text-soft); font-size: 14px; }
+.tiles dd { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.2; }
+
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 16px; text-align: left; vertical-align: middle; }
+th { color: var(--text-soft); font-size: 14px; font-weight: 500; white-space: nowrap; }
+td { border-top: 1px solid var(--line); }
+.number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.test { min-width: 180px; overflow-wrap: anywhere; }
+.test small { display: block; color: var(--text-soft); font-size: 13px; }
+
+.runs { display: flex; align-items: flex-end; height: 24px; }
+/* Padding makes each mark easier to hover than its 6px width. */
+.runs > span { display: flex; align-items: flex-end; height: 100%; padding: 0 1px; }
+/* Height as well as colour, so the strip works without colour vision. */
+.run { display: inline-block; width: 6px; border-radius: 2px 2px 0 0; }
+.passed { height: 8px; background: var(--passed); }
+.failed { height: 24px; background: var(--failed); }
+.note { color: var(--text-soft); font-size: 14px; }
+.note .run { margin-left: 4px; }
+.note .failed { height: 16px; }
+
+#tooltip { position: fixed; padding: 4px 8px; background: var(--text); color: var(--page); border-radius: 4px; font-size: 13px; pointer-events: none; white-space: nowrap; }
+
+@media (max-width: 600px) {
+  main { padding-top: 32px; }
+  .tiles { grid-template-columns: repeat(2, 1fr); }
+}
+@media (forced-colors: active) {
+  .run { background: CanvasText; }
+}

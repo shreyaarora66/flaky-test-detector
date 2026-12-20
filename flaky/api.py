@@ -1,25 +1,32 @@
-"""Web API that receives test reports and lists flaky tests.
+"""Web API that receives test reports, and a dashboard that shows flaky tests.
 
 Every /api request must send the header:  Authorization: Bearer <FLAKY_API_KEY>
+The dashboard needs no key, so it's off unless FLAKY_PUBLIC is "true".
 """
 
 import hmac
 import io
 import logging
 import os
+import threading
+import time
 from contextlib import asynccontextmanager
+from pathlib import Path as FilePath
 from typing import Annotated
 
 import psycopg
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Path, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 
 from flaky import store
 from flaky.comment import build_comment, failed_tests
 from flaky.parser import parse_report
 
 MAX_REPORT_BYTES = 10 * 1024 * 1024
+SUMMARY_SECONDS = 60
+STATIC = FilePath(__file__).parent / "static"
 
 log = logging.getLogger(__name__)
 
@@ -114,6 +121,48 @@ def list_flaky(conn: Conn):
     ]
 
 
+class SummaryCache:
+    """Keeps the dashboard's data for a minute.
+
+    Anyone can open the dashboard, so without this, a burst of visitors would
+    mean a burst of database queries.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._summary = None
+        self._expires = 0.0
+
+    def get(self) -> dict:
+        # The lock makes simultaneous visitors share one query.
+        with self._lock:
+            if time.monotonic() >= self._expires:
+                with store.connect() as conn:
+                    self._summary = store.get_summary(conn)
+                self._expires = time.monotonic() + SUMMARY_SECONDS
+            return self._summary
+
+
+summary_cache = SummaryCache()
+
+
+def require_public() -> None:
+    if os.environ.get("FLAKY_PUBLIC", "").lower() != "true":
+        raise HTTPException(404, "The public dashboard is turned off")
+
+
+@app.get("/", dependencies=[Depends(require_public)], include_in_schema=False)
+def dashboard():
+    # Only our own files may load, a second defence against injected scripts.
+    policy = "default-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'"
+    return FileResponse(STATIC / "index.html", headers={"Content-Security-Policy": policy})
+
+
+@app.get("/summary", dependencies=[Depends(require_public)])
+def summary():
+    return summary_cache.get()
+
+
 @app.exception_handler(psycopg.OperationalError)
 def database_down(request: Request, error: psycopg.OperationalError):
     # Details go in the log: they can include host names, so not to the caller.
@@ -122,3 +171,4 @@ def database_down(request: Request, error: psycopg.OperationalError):
 
 
 app.include_router(api)
+app.mount("/static", StaticFiles(directory=STATIC))

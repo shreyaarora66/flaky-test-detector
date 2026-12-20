@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from flaky.detector import find_flaky
-from flaky.parser import TestResult, load_reports
+from flaky.parser import load_reports
 
 
 def main() -> None:
@@ -23,22 +23,26 @@ def main() -> None:
     results = load_reports(args.folder) if args.folder else []
     if args.folder and not results:
         parser.error(f"no test results found in {args.folder}/<commit>/*.xml")
-    if args.save or args.db:
-        results = use_database(parser, results)
+    if args.save:
+        use_database(parser, lambda store, conn: store.save_results(conn, results))
+        print("Saved to the database.")
+    if args.db:
+        count, flaky = use_database(
+            parser, lambda store, conn: (store.count_results(conn), store.find_flaky(conn))
+        )
+    else:
+        count, flaky = len(results), find_flaky(results)
 
-    flaky = find_flaky(results)
-    print(f"Read {len(results)} results, found {len(flaky)} flaky test(s).")
+    print(f"Read {count} results, found {len(flaky)} flaky test(s).")
     for f in flaky:
         print(
-            f"  {f.test}: failed {f.failures} of {f.runs} runs "
-            f"({f.failure_rate:.0%}) across {f.flaky_commits} flaky commit(s)"
+            f"  {f.test}: flaky on {f.flaky_commits} of {f.checked_commits} commits, "
+            f"failing {f.failures} of {f.runs} runs there ({f.failure_rate:.0%})"
         )
 
 
-def use_database(
-    parser: argparse.ArgumentParser, results: list[TestResult]
-) -> list[TestResult]:
-    """Save the given results, or load all saved ones if none are given."""
+def use_database(parser: argparse.ArgumentParser, action):
+    """Run action(store, conn) and turn database problems into clear errors."""
     try:
         # Imported here so checking a folder works without psycopg installed.
         import psycopg
@@ -48,11 +52,7 @@ def use_database(
         parser.error("database support needs: pip install -r requirements.txt")
     try:
         with store.connect() as conn:
-            if not results:
-                return store.load_results(conn)
-            store.save_results(conn, results)
-            print("Saved to the database.")
-            return results
+            return action(store, conn)
     except psycopg.Error as e:
         parser.error(f"database problem: {e}")
 

@@ -9,9 +9,10 @@ from flaky.parser import TestResult
 @dataclass(frozen=True)
 class FlakyTest:
     test: str
-    flaky_commits: int  # commits where the test both passed and failed
-    failures: int       # failures on those commits
-    runs: int           # passes + failures on those commits
+    flaky_commits: int    # commits where the test both passed and failed
+    checked_commits: int  # commits where it ran at least twice
+    failures: int         # failures on the flaky commits
+    runs: int             # passes + failures on the flaky commits
 
     @property
     def failure_rate(self) -> float:
@@ -33,9 +34,11 @@ def find_flaky(results: list[TestResult]) -> list[FlakyTest]:
     for test, commits in counts.items():
         mixed = [c for c in commits.values() if c["passed"] and c["failed"]]
         if mixed:
+            # One run can't disagree with itself, so it tells us nothing.
+            checked = sum(c["passed"] + c["failed"] >= 2 for c in commits.values())
             failures = sum(c["failed"] for c in mixed)
             runs = failures + sum(c["passed"] for c in mixed)
-            flaky.append(FlakyTest(test, len(mixed), failures, runs))
+            flaky.append(FlakyTest(test, len(mixed), checked, failures, runs))
 
     # Worst first; the name breaks ties so the order is always the same.
     return sorted(flaky, key=lambda f: (-f.flaky_commits, -f.failure_rate, f.test))

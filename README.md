@@ -42,7 +42,7 @@ isn't running.
 
 - [x] Parse JUnit XML and detect flaky tests
 - [x] Store results in Postgres
-- [ ] Flakiness scores in SQL
+- [x] Flakiness scores in SQL
 - [ ] API and GitHub Action
 - [ ] Pull request comments
 - [ ] Dashboard

@@ -5,6 +5,7 @@ from collections import defaultdict
 
 import psycopg
 
+from flaky.detector import FlakyTest
 from flaky.parser import TestResult
 
 DEFAULT_URL = "postgresql://postgres@localhost:5432/flaky"
@@ -53,3 +54,50 @@ def load_results(conn: psycopg.Connection) -> list[TestResult]:
         """
     )
     return [TestResult(*row) for row in rows]
+
+
+def count_results(conn: psycopg.Connection) -> int:
+    return conn.execute("SELECT count(*) FROM test_results").fetchone()[0]
+
+
+def find_flaky(conn: psycopg.Connection) -> list[FlakyTest]:
+    """Same answer as detector.find_flaky, but calculated by Postgres.
+
+    Only the flaky tests are sent back, not every saved result.
+    """
+    rows = conn.execute(
+        """
+        -- Step 1: count passes and failures for each test on each commit.
+        WITH per_commit AS (
+            SELECT
+                test_results.test,
+                runs.commit,
+                count(*) FILTER (WHERE status = 'passed') AS passes,
+                count(*) FILTER (WHERE status = 'failed') AS failures
+            FROM test_results
+            JOIN runs ON runs.id = test_results.run_id
+            GROUP BY test_results.test, runs.commit
+        ),
+        -- Step 2: a commit is flaky for a test if it has both.
+        labelled AS (
+            SELECT *, passes > 0 AND failures > 0 AS is_flaky
+            FROM per_commit
+        ),
+        -- Step 3: combine the commits into one row per test.
+        per_test AS (
+            SELECT
+                test,
+                count(*) FILTER (WHERE is_flaky) AS flaky_commits,
+                count(*) FILTER (WHERE passes + failures >= 2) AS checked_commits,
+                sum(failures) FILTER (WHERE is_flaky)::bigint AS failures,
+                sum(passes + failures) FILTER (WHERE is_flaky)::bigint AS runs
+            FROM labelled
+            GROUP BY test
+            HAVING bool_or(is_flaky)
+        )
+        SELECT test, flaky_commits, checked_commits, failures, runs
+        FROM per_test
+        ORDER BY flaky_commits DESC, failures::float8 / runs DESC, test COLLATE "C"
+        """
+    )
+    return [FlakyTest(*row) for row in rows]

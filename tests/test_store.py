@@ -1,6 +1,8 @@
+import random
 import unittest
 from pathlib import Path
 
+from flaky.detector import find_flaky
 from flaky.parser import TestResult
 
 try:
@@ -63,6 +65,26 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(psycopg.errors.CheckViolation):
             store.save_results(self.conn, data)
         self.assertEqual(store.load_results(self.conn), [])
+
+    def test_sql_and_python_find_the_same_flaky_tests(self):
+        # Random data covers combinations nobody would think to write down.
+        rng = random.Random(1)  # fixed seed, so this test isn't flaky itself!
+        statuses = ["passed", "passed", "passed", "failed", "skipped"]
+        data = [
+            TestResult(f"c{commit}", f"run{run}", f"{prefix}{n}", rng.choice(statuses))
+            for commit in range(8)
+            for run in range(rng.randint(1, 4))
+            for prefix in ("t", "T", "_é")
+            for n in range(10)
+        ]
+        store.save_results(self.conn, data)
+        expected = find_flaky(data)
+        self.assertGreater(len(expected), 5)
+        self.assertEqual(store.find_flaky(self.conn), expected)
+        self.assertEqual(store.count_results(self.conn), len(data))
+
+    def test_empty_database_has_no_flaky_tests(self):
+        self.assertEqual(store.find_flaky(self.conn), [])
 
 
 if __name__ == "__main__":

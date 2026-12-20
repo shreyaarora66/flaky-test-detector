@@ -26,6 +26,13 @@ class DetectorTests(unittest.TestCase):
     def test_skipped_runs_are_ignored(self):
         self.assertEqual(find_flaky(results("t", "a", "passed", "skipped")), [])
 
+    def test_commits_with_one_run_are_not_counted_as_checked(self):
+        data = results("t", "a", "passed", "failed")
+        data += results("t", "b", "passed", "passed")
+        data += results("t", "c", "passed", "skipped")
+        [found] = find_flaky(data)
+        self.assertEqual((found.flaky_commits, found.checked_commits), (1, 2))
+
     def test_worst_test_comes_first(self):
         data = results("mild", "a", "passed", "passed", "failed")
         data += results("bad", "a", "passed", "failed", "failed")
